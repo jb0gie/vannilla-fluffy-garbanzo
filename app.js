@@ -1,13 +1,13 @@
-// app.js — techshaman.42024769.xyz, dressed in the 247420 / AnEntrypoint
-// "Intelligent UI" design system. The page is an AppShell (topbar, crumb,
-// hero, panels, status bar) and the one interactive piece — the portal — lives
-// inside a Panel and is rendered by portal.js.
+// app.js — techshaman.42024769.xyz
+//
+// Stage first: the three.js portal fills the viewport (portal.js), and the
+// whole interface is three hairlines laid over it —
+//   top bar    brand · works index · github
+//   bottom bar status line · sound · reset
+//   work sheet the selected work's copy, slides in on pick
+// No AppShell, no page of panels: the words orbiting the shaman ARE the nav.
 
-import { mount, components as C, h } from './vendor/247420.js';
 import { createPortal } from './portal.js';
-
-const REPO_URL = 'https://github.com/jb0gie/vannilla-fluffy-garbanzo';
-const GITHUB_URL = 'https://github.com/jb0gie';
 
 // The six things that orbit the shaman. Copy is the original portal's copy.
 const WORKS = [
@@ -55,18 +55,29 @@ const WORKS = [
   },
 ];
 
-const state = {
-  route: 'portal',
-  selected: -1,
-  sound: false,
-};
+const $ = (id) => document.getElementById(id);
 
-let statusText = 'summoning the portal…';
-let portal = null;
+const state = { selected: -1, sound: false, listOpen: false };
+
+const stage = $('stage');
+const statusEl = $('status');
+const worksToggle = $('worksToggle');
+const worksPanel = $('worksPanel');
+const workList = $('workList');
+const sheet = $('sheet');
+const sheetEyebrow = $('sheetEyebrow');
+const sheetTitle = $('sheetTitle');
+const sheetBody = $('sheetBody');
+const soundBtn = $('soundBtn');
+
+let baseStatus = 'summoning the portal…';
+
+function setStatus(text) {
+  statusEl.textContent = text;
+}
 
 // --- sound: a tiny synth, OFF by default. Nothing plays until the visitor
-//     turns it on with the sound switch — the old page fired a beep on every
-//     tap even when the canvas was blank on mobile. -------------------------
+//     flips the switch in the bottom bar. ---------------------------------
 let audioCtx = null;
 
 function ensureAudio() {
@@ -106,168 +117,127 @@ function blip(kind = 'click') {
   }
 }
 
-// --- status line ---------------------------------------------------------
-function setStatus(text) {
-  statusText = text;
-  const el = document.getElementById('ts-portal-status');
-  if (el && el.textContent !== text) el.textContent = text;
-}
-
-// --- state changes -------------------------------------------------------
-function selectWork(index, { quiet = false } = {}) {
-  const next = index === state.selected ? -1 : index;
-  state.selected = next;
-  portal?.setSelected(next);
-  if (next >= 0) setStatus(`focused: ${WORKS[next].title.toLowerCase()} — click it again to release`);
-  else setStatus('portal live — drag to orbit, scroll or pinch to zoom, pick a work');
-  if (!quiet && next >= 0) blip('click');
-  rerender();
-}
-
 function toggleSound() {
   state.sound = !state.sound;
+  soundBtn.textContent = state.sound ? 'sound: on' : 'sound: off';
+  soundBtn.setAttribute('aria-pressed', String(state.sound));
   if (state.sound) {
     ensureAudio();
     blip('toggle');
   }
-  rerender();
 }
 
-// --- the view ------------------------------------------------------------
-function view() {
-  const sel = state.selected >= 0 ? WORKS[state.selected] : null;
+// --- works index ----------------------------------------------------------
+function buildList() {
+  workList.innerHTML = '';
+  WORKS.forEach((work, i) => {
+    const li = document.createElement('li');
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.dataset.index = String(i);
 
-  return C.AppShell({
-    topbar: C.Topbar({
-      brand: 'techshaman',
-      leaf: 'an entrypoint',
-      items: [
-        ['portal', '#portal'],
-        ['works', '#works'],
-        ['github ->', REPO_URL],
-      ],
-      active: state.route,
-      onNav: (label) => {
-        state.route = label;
-        rerender();
-      },
-    }),
-    crumb: C.Crumb({ trail: ['techshaman'], leaf: state.route }),
-    main: [
-      C.Hero({
-        eyebrow: 'techshaman.42024769.xyz',
-        title: 'the official website for the techshaman.',
-        body: 'an entrypoint probably emerging. six works orbit the shaman in a single-page starfield.',
-        accent: 'open one and the portal turns.',
-        badges: ['6 works', 'glb + vrm', 'always open'],
-      }),
-      C.Panel({
-        id: 'portal',
-        title: 'portal',
-        right: h(
-          'div',
-          { class: 'ts-portal-actions' },
-          C.Btn({
-            size: 'sm',
-            variant: 'ghost',
-            onClick: toggleSound,
-            children: state.sound ? 'sound: on' : 'sound: off',
-          }),
-          C.Btn({
-            size: 'sm',
-            variant: 'ghost',
-            onClick: () => portal?.reset(),
-            children: 'reset view',
-          })
-        ),
-        children: h(
-          'div',
-          { class: 'ts-portal-frame' },
-          h('div', { id: 'portal-stage', class: 'ts-portal-stage' }),
-          h(
-            'div',
-            { class: 'ts-portal-foot' },
-            h('span', { id: 'ts-portal-status', class: 'ts-portal-status', 'aria-live': 'polite' }, statusText)
-          )
-        ),
-      }),
-      C.Panel({
-        id: 'spotlight',
-        title: sel ? sel.title : 'spotlight',
-        right: sel
-          ? C.Btn({ size: 'sm', variant: 'ghost', onClick: () => selectWork(-1), children: 'close' })
-          : null,
-        children: h(
-          'p',
-          { class: 'ts-detail-body' },
-          sel ? sel.body : 'pick a work below, or click one of the words orbiting the shaman — the portal turns to face it.'
-        ),
-      }),
-      C.Panel({
-        id: 'works',
-        title: 'works',
-        count: WORKS.length,
-        children: WORKS.map((work, i) =>
-          C.Row({
-            key: work.code,
-            code: work.code,
-            title: work.title,
-            sub: work.sub,
-            meta: work.meta,
-            active: state.selected === i,
-            expanded: state.selected === i,
-            onClick: () => selectWork(i),
-          })
-        ),
-      }),
-      C.Panel({
-        id: 'controls',
-        title: 'controls',
-        children: [
-          C.Row({ key: 'c1', code: '01', title: 'drag', sub: 'orbit the camera around the shaman', meta: 'pointer' }),
-          C.Row({ key: 'c2', code: '02', title: 'scroll / pinch', sub: 'zoom in and out', meta: 'wheel' }),
-          C.Row({ key: 'c3', code: '03', title: 'click a work', sub: 'focus it in the portal — click the shaman to come home', meta: 'tap' }),
-          C.Row({ key: 'c4', code: '04', title: 'r', sub: 'reset the view', meta: 'key' }),
-        ],
-      }),
-    ],
-    status: C.Status({ left: ['main'], right: ['live', GITHUB_URL.replace('https://', '')] }),
+    const code = document.createElement('span');
+    code.className = 'code';
+    code.textContent = work.code;
+
+    const t = document.createElement('span');
+    t.className = 't';
+    t.textContent = work.title;
+    const sub = document.createElement('span');
+    sub.className = 'sub';
+    sub.textContent = work.sub;
+    t.appendChild(sub);
+
+    const meta = document.createElement('span');
+    meta.className = 'meta';
+    meta.textContent = work.meta;
+
+    btn.append(code, t, meta);
+    btn.addEventListener('click', () => selectWork(i));
+    li.appendChild(btn);
+    workList.appendChild(li);
   });
 }
 
-// --- mount ---------------------------------------------------------------
-const root = document.getElementById('root');
+// --- selection ------------------------------------------------------------
+const TOUCH = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
 
-portal = createPortal({
+function selectWork(index, { quiet = false } = {}) {
+  const next = index === state.selected ? -1 : index;
+  state.selected = next;
+  portal?.setSelected(next);
+  if (next >= 0) state.listOpen = false;
+
+  if (next >= 0) {
+    setStatus(TOUCH
+      ? `focused: ${WORKS[next].title.toLowerCase()} — tap it again to release`
+      : `focused: ${WORKS[next].title.toLowerCase()} — click it again or press esc to release`);
+  } else setStatus(baseStatus);
+
+  syncSheet();
+  syncList();
+  if (!quiet && next >= 0) blip('click');
+}
+
+function syncSheet() {
+  const sel = state.selected >= 0 ? WORKS[state.selected] : null;
+  sheet.hidden = !sel;
+  if (!sel) return;
+  sheetEyebrow.textContent = `${sel.code} · ${sel.meta}`;
+  sheetTitle.textContent = sel.title;
+  sheetBody.textContent = sel.body;
+}
+
+function syncList() {
+  for (const btn of workList.querySelectorAll('button')) {
+    const i = Number(btn.dataset.index);
+    if (i === state.selected) btn.setAttribute('aria-current', 'true');
+    else btn.removeAttribute('aria-current');
+  }
+  worksPanel.hidden = !state.listOpen;
+  worksToggle.setAttribute('aria-expanded', String(state.listOpen));
+}
+
+// --- portal ---------------------------------------------------------------
+const portal = createPortal({
   works: WORKS.map((work) => work.title),
   onPick: (index) => selectWork(index, { quiet: true }),
   onSound: (kind) => blip(kind),
-  onStatus: (text) => setStatus(text),
+  onStatus: (text) => {
+    baseStatus = text;
+    if (state.selected < 0) setStatus(text);
+  },
 });
 
-const baseRender = mount(root, view);
+portal.attach(stage);
 
-function syncPortal() {
-  const stage = document.getElementById('portal-stage');
-  if (stage) portal.attach(stage);
-  const el = document.getElementById('ts-portal-status');
-  if (el) el.textContent = statusText;
-}
+// --- events ---------------------------------------------------------------
+worksToggle.addEventListener('click', () => {
+  state.listOpen = !state.listOpen;
+  syncList();
+});
+stage.addEventListener('pointerdown', () => {
+  if (state.listOpen) { state.listOpen = false; syncList(); }
+});
+$('sheetClose').addEventListener('click', () => selectWork(state.selected));
+soundBtn.addEventListener('click', toggleSound);
+$('resetBtn').addEventListener('click', () => portal.reset());
 
-function rerender() {
-  baseRender();
-  syncPortal();
-}
-
-syncPortal();
-
-// keyboard parity for the portal's reset
 window.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') {
+    if (state.selected >= 0) selectWork(state.selected);
+    else if (state.listOpen) { state.listOpen = false; syncList(); }
+    return;
+  }
   if (event.key !== 'r' && event.key !== 'R') return;
   const t = event.target;
   if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
-  portal?.reset();
+  portal.reset();
 });
+
+buildList();
+syncList();
+syncSheet();
 
 // Farcaster mini app shell: let the host know the page is ready, if it is one.
 (async () => {

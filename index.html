@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en" class="ds-247420" data-theme="ink">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>techshaman — an entrypoint probably emerging</title>
   <meta name="description" content="the official website for the techshaman. an entrypoint probably emerging.">
-  <meta name="theme-color" content="#0d1117">
+  <meta name="theme-color" content="#04050a">
   <meta property="og:title" content="techshaman" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://techshaman.42024769.xyz" />
@@ -14,53 +14,128 @@
   <meta name="twitter:card" content="summary_large_image">
   <meta name="devfun-verification">
   <link rel="icon" href="./favicon.ico" />
-  <link rel="stylesheet" href="./vendor/247420.css" />
   <style>
-    html { background: var(--bg, #0d1117); }
-    body { margin: 0; background: var(--bg, #0d1117); color: var(--fg, #e6edf3); }
+    /* 247420 / AnEntrypoint "ink" tokens, inlined — the page is a stage-first
+       portal: the 3D scene fills the viewport and the UI is three hairlines
+       over it (top bar, bottom status, work sheet). No AppShell, no bundle. */
+    :root {
+      --bg: #1A1A1A; --bg-2: #333338; --bg-3: #4D4D52;
+      --fg: #FFFFFF; --fg-2: #F2F2F2; --fg-3: #9B9B9B;
+      --rule: color-mix(in oklab, currentColor 14%, transparent);
+      --rule-strong: color-mix(in oklab, currentColor 28%, transparent);
+      --bw-hair: 1px;
+      --space-2: 8px; --space-3: 16px; --space-4: 24px;
+      --r-1: 8px; --r-2: 10px; --r-pill: 999px;
+      --fs-nano: 11px; --fs-micro: 12px; --fs-tiny: 13px; --fs-sm: 15px;
+      --ff-body: system-ui, sans-serif;
+      --ff-mono: ui-monospace, Menlo, Consolas, monospace;
+      --void: 4, 5, 10;            /* the scene's own clear colour */
+      --pad-x: clamp(14px, 4vw, 28px);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: rgb(var(--void)); color: var(--fg); overflow: hidden; }
+    body { font-family: var(--ff-body); -webkit-font-smoothing: antialiased; }
 
-    /* the merged sticky chrome (topbar + crumb) is transparent upstream —
-       give it the page colour so scrolled content never shows through it.
-       flex:0 0 auto stops the 100dvh .app column from shrinking the chrome:
-       when it shrank, the wrapped mobile nav hung out of the chrome box and
-       painted over the content below. */
-    .ds-247420 .app-chrome { background: var(--bg); flex: 0 0 auto; }
-    /* upstream's late .ds-247420.ds-247420 .app-topbar rule pins height:48px,
-       which clips the merged topbar as soon as its nav wraps to a second row
-       (every width ≤480). Inside the chrome the topbar must size to content. */
-    .ds-247420 .app-chrome > .app-topbar.app-topbar { height: auto; }
-
-    /* mobile chrome: drop the crumb (the brand row replaces it) and let the
-       theme toggle be icon-only so the header is brand+theme / nav — two rows */
-    @media (max-width: 480px) {
-      .ds-247420 .app-chrome > .app-crumb { display: none; }
-      .ds-247420 .app-topbar .ds-theme-toggle-label { display: none; }
-      /* brand + icon toggle share row 1: upstream leaves a 16px gap + 8px theme
-         margin that pushes the toggle onto a 3rd row at 390px */
-      .ds-247420 .app-chrome > .app-topbar.app-topbar { gap: 8px; }
-      .ds-247420 .app-chrome > .app-topbar .brand { margin-left: 0; }
-      .ds-247420 .app-chrome > .app-topbar .app-topbar-theme { margin-left: 0; padding-left: 0; }
-      .ds-247420 .app-chrome > .app-topbar .app-topbar-theme::before { display: none; }
+    #stage { position: fixed; inset: 0; z-index: 0; }
+    #stage canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+    #stage canvas:active { cursor: grabbing; }
+    #stage[data-fallback] {
+      display: flex; align-items: center; justify-content: center; text-align: center;
+      padding: var(--space-4); color: var(--fg-3); font-size: var(--fs-micro);
     }
 
-    /* the portal — an Intelligent UI panel holding the three.js stage */
-    .ts-portal-frame { display: flex; flex-direction: column; gap: var(--space-2, 8px); }
-    .ts-portal-stage {
-      position: relative; width: 100%;
-      aspect-ratio: 16 / 10; max-height: min(66vh, 600px); min-height: 220px;
-      border: var(--bw-hair, 1px) solid var(--rule); border-radius: var(--r-3, 14px);
-      background: #04050a; overflow: hidden;
+    /* the whole UI is a pointer-transparent overlay — drags reach the canvas */
+    #ui { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
+    #ui a, #ui button, #ui .panel { pointer-events: auto; }
+
+    .bar {
+      position: absolute; left: 0; right: 0;
+      display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+      padding: 0 var(--pad-x);
+      font-size: var(--fs-nano); letter-spacing: .1em; text-transform: uppercase;
+      color: var(--fg-3);
     }
-    .ts-portal-stage canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
-    .ts-portal-stage canvas:active { cursor: grabbing; }
-    .ts-portal-stage[data-fallback] { display: flex; align-items: center; justify-content: center; padding: var(--space-4, 24px); color: var(--fg-3, #9b9b9b); font-size: var(--fs-micro, 12px); text-align: center; }
-    .ts-portal-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px var(--space-4, 24px); }
-    .ts-portal-status { font-size: var(--fs-micro, 12px); color: var(--fg-2, #c9d1d9); font-variant-numeric: tabular-nums; }
-    .ts-portal-actions { display: flex; flex-wrap: wrap; gap: var(--space-2, 8px); }
-    .ts-detail-body { margin: 0; white-space: pre-line; color: var(--fg); line-height: 1.6; font-size: var(--fs-sm, 14px); }
+    .bar-top {
+      top: 0; padding-top: 14px; padding-bottom: 22px;
+      background: linear-gradient(to bottom, rgba(var(--void), .85), rgba(var(--void), 0));
+    }
+    .bar-bottom {
+      bottom: 0; padding-top: 22px; padding-bottom: max(12px, env(safe-area-inset-bottom));
+      background: linear-gradient(to top, rgba(var(--void), .85), rgba(var(--void), 0));
+    }
+    .brand b { color: var(--fg); font-weight: 600; letter-spacing: .16em; }
+    .brand .leaf { color: var(--fg-3); }
+    .nav { display: flex; gap: 2px; }
+
+    .linkbtn {
+      appearance: none; background: transparent; border: 0; margin: 0;
+      padding: 6px 8px; border-radius: var(--r-pill);
+      font: inherit; letter-spacing: inherit; text-transform: inherit;
+      color: var(--fg-2); cursor: pointer;
+    }
+    .linkbtn:hover { color: var(--fg); }
+    .linkbtn:focus-visible { outline: 1px solid var(--fg); outline-offset: 2px; }
+    .linkbtn[aria-expanded="true"], .linkbtn[aria-pressed="true"], .linkbtn[aria-current="true"] { color: var(--fg); }
+    .count { font-family: var(--ff-mono); color: var(--fg-3); }
+
+    .status {
+      font-family: var(--ff-mono); font-size: var(--fs-micro); letter-spacing: 0;
+      text-transform: none; color: var(--fg-3);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+    }
+    .ctrls { display: flex; gap: 2px; flex: 0 0 auto; }
+
+    .panel {
+      position: absolute;
+      background: var(--bg);
+      border: var(--bw-hair) solid var(--rule-strong);
+      border-radius: var(--r-2);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, .5);
+    }
+
+    .panel-list {
+      right: var(--pad-x); top: 52px;
+      width: min(320px, calc(100vw - 2 * var(--pad-x)));
+      padding: 6px;
+    }
+    #workList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+    #workList button {
+      display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; align-items: baseline;
+      width: 100%; padding: 9px 10px; text-align: left;
+      background: transparent; border: 0; border-radius: var(--r-1);
+      color: var(--fg-2); font: inherit; cursor: pointer;
+    }
+    #workList button:hover { background: var(--bg-2); color: var(--fg); }
+    #workList button[aria-current="true"] { background: var(--bg-2); color: var(--fg); }
+    #workList .code { font-family: var(--ff-mono); font-size: var(--fs-nano); color: var(--fg-3); }
+    #workList .t { font-size: var(--fs-sm); line-height: 1.2; }
+    #workList .sub { display: block; margin-top: 2px; font-size: var(--fs-nano); color: var(--fg-3); }
+    #workList .meta { font-family: var(--ff-mono); font-size: var(--fs-nano); color: var(--fg-3); }
+
+    .panel-work {
+      left: var(--pad-x); right: var(--pad-x); bottom: 62px;
+      padding: 14px var(--space-3) 16px;
+      display: grid; grid-template-columns: minmax(160px, 300px) minmax(0, 1fr) auto;
+      gap: 4px var(--space-4); align-items: start;
+    }
+    .sheet-lead { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .eyebrow {
+      font-family: var(--ff-mono); font-size: var(--fs-nano);
+      letter-spacing: .14em; text-transform: uppercase; color: var(--fg-3);
+    }
+    #sheetTitle { margin: 0; font-size: 24px; line-height: 1.05; font-weight: 650; letter-spacing: -0.01em; }
+    #sheetBody { margin: 0; padding-top: 6px; color: var(--fg-2); font-size: var(--fs-sm); line-height: 1.55; white-space: pre-line; max-width: 64ch; }
+    #sheetClose { justify-self: end; }
 
     @media (max-width: 640px) {
-      .ts-portal-stage { aspect-ratio: 4 / 5; max-height: none; min-height: 0; }
+      .brand .leaf { display: none; }
+      .bar-bottom { flex-wrap: wrap; row-gap: 0; }
+      .status { width: 100%; white-space: normal; overflow: visible; }
+      .panel-work { left: 12px; right: 12px; bottom: 96px; grid-template-columns: 1fr auto; }
+      .sheet-lead { grid-column: 1; }
+      #sheetClose { grid-column: 2; grid-row: 1; }
+      #sheetBody { grid-column: 1 / -1; }
+      .panel-list { left: 12px; right: 12px; width: auto; top: 46px; }
     }
   </style>
   <script type="importmap">
@@ -73,7 +148,40 @@
   </script>
 </head>
 <body>
-  <div id="root"></div>
+  <div id="stage"></div>
+
+  <div id="ui">
+    <header class="bar bar-top">
+      <div class="brand"><b>techshaman</b><span class="leaf"> / an entrypoint</span></div>
+      <nav class="nav" aria-label="site">
+        <button id="worksToggle" class="linkbtn" type="button" aria-expanded="false" aria-controls="worksPanel">works <span class="count">6</span></button>
+        <a class="linkbtn" href="https://github.com/jb0gie/vannilla-fluffy-garbanzo" target="_blank" rel="noopener">github ↗</a>
+      </nav>
+    </header>
+
+    <nav id="worksPanel" class="panel panel-list" hidden aria-label="works">
+      <ol id="workList"></ol>
+    </nav>
+
+    <section id="sheet" class="panel panel-work" hidden aria-live="polite">
+      <div class="sheet-lead">
+        <span id="sheetEyebrow" class="eyebrow"></span>
+        <h2 id="sheetTitle"></h2>
+      </div>
+      <p id="sheetBody"></p>
+      <button id="sheetClose" class="linkbtn" type="button" aria-label="close the work">close ✕</button>
+    </section>
+
+    <footer class="bar bar-bottom">
+      <span id="status" class="status" aria-live="polite">summoning the portal…</span>
+      <span class="ctrls">
+        <button id="soundBtn" class="linkbtn" type="button" aria-pressed="false">sound: off</button>
+        <button id="resetBtn" class="linkbtn" type="button">reset view</button>
+      </span>
+    </footer>
+  </div>
+
+  <noscript>the portal needs javascript — the starfield is a live three.js scene.</noscript>
   <script type="module" src="./app.js"></script>
 </body>
 </html>
