@@ -86,6 +86,40 @@ export function createPortal({ works = [], onPick, onSound, onStatus } = {}) {
   controls.target.set(0, 0, 0);
   controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY };
 
+  // --- aspect fit ----------------------------------------------------------
+  // The scene is composed for a 16:10 window. A portrait phone sees a narrow
+  // slice of it, so the lens opens up, the camera starts further back and the
+  // orbit ring is squeezed sideways (ringX) until the works still fit.
+  const BASE_ASPECT = 1.6;
+  let fit = 1;        // 1 at 16:10, 3.46 at 9:19.5
+  let homeZ = HOME.z;
+  let ringX = 1;
+
+  function applyAspect(aspect) {
+    const prevHome = homeZ;
+    if (aspect < 1) {
+      fit = BASE_ASPECT / aspect;
+      camera.fov = 70;
+      homeZ = Math.round(HOME.z * Math.sqrt(fit) * 1.05);
+      ringX = 1 / Math.pow(fit, 0.62);
+    } else {
+      fit = 1;
+      camera.fov = 60;
+      homeZ = HOME.z;
+      ringX = 1;
+    }
+    controls.minDistance = Math.round(homeZ * 0.4);
+    controls.maxDistance = Math.round(homeZ * 2.2);
+    camera.updateProjectionMatrix();
+    if (prevHome !== homeZ) {
+      // same relative framing when the aspect flips (phone rotation)
+      const k = homeZ / prevHome;
+      const off = camera.position.clone().sub(controls.target).multiplyScalar(k);
+      camera.position.copy(controls.target).add(off);
+      controls.update();
+    }
+  }
+
   // Lights — same rig as the original portal (three point lights + tinted
   // ambients + one sun) so the model keeps its look.
   const pointLight = new THREE.PointLight(0xffffff, 0.8);
@@ -118,9 +152,31 @@ export function createPortal({ works = [], onPick, onSound, onStatus } = {}) {
   const fontLoader = new FontLoader(manager);
 
   // --- backdrop -----------------------------------------------------------
+  // A 2D scene.background is stretched to the viewport — fine at 16:10, an
+  // ugly squash in portrait. Keep the texture's own aspect and crop (cover).
+  let bgTexture = null;
+
+  function coverBackground() {
+    if (!bgTexture) return;
+    const img = bgTexture.image || {};
+    const imgAspect = (img.width || 2500) / (img.height || 1600);
+    const a = camera.aspect;
+    if (a < imgAspect) {
+      const r = a / imgAspect;           // fill height, crop the sides
+      bgTexture.repeat.set(r, 1);
+      bgTexture.offset.set((1 - r) / 2, 0);
+    } else {
+      const r = imgAspect / a;           // fill width, crop top/bottom
+      bgTexture.repeat.set(1, r);
+      bgTexture.offset.set(0, (1 - r) / 2);
+    }
+  }
+
   textureLoader.load(ASSETS.space, (texture) => {
     texture.colorSpace = THREE.SRGBColorSpace;
     scene.background = texture;
+    bgTexture = texture;
+    coverBackground();
   });
 
   let moon = null;
@@ -198,7 +254,7 @@ export function createPortal({ works = [], onPick, onSound, onStatus } = {}) {
 
       const angle = (i / works.length) * Math.PI * 2;
       group.position.set(
-        Math.cos(angle) * orbit.radius,
+        Math.cos(angle) * orbit.radius * ringX,
         orbit.y,
         Math.sin(angle) * orbit.radius
       );
@@ -376,7 +432,7 @@ export function createPortal({ works = [], onPick, onSound, onStatus } = {}) {
   let orbitPaused = false;
 
   function reset() {
-    tweenVec(camera.position, new THREE.Vector3(HOME.x, HOME.y, HOME.z), 750);
+    tweenVec(camera.position, new THREE.Vector3(HOME.x, HOME.y, homeZ), 750);
     tweenVec(controls.target, new THREE.Vector3(HOME.tx, HOME.ty, HOME.tz), 750);
   }
 
@@ -396,8 +452,8 @@ export function createPortal({ works = [], onPick, onSound, onStatus } = {}) {
       // still visible behind it.
       const modelPos = new THREE.Vector3(0, 2, 0);
       const dir = modelPos.clone().sub(target).normalize();
-      const camGoal = target.clone().add(dir.multiplyScalar(16));
-      camGoal.y += 2.5;
+      const camGoal = target.clone().add(dir.multiplyScalar(16 * fit));
+      camGoal.y += 2.5 * fit;
       tweenVec(camera.position, camGoal, 900);
       tweenVec(controls.target, target, 900);
     } else {
@@ -484,10 +540,18 @@ export function createPortal({ works = [], onPick, onSound, onStatus } = {}) {
       const u = group.userData;
       u.angle += u.speed;
       const a = u.angle;
-      group.position.x = Math.cos(a) * u.radius;
+      group.position.x = Math.cos(a) * u.radius * ringX;
       group.position.z = Math.sin(a) * u.radius;
       group.position.y = u.y + Math.sin(a * 2) * 3;
-      group.rotation.set(0, -Math.atan2(group.position.z, group.position.x) - Math.PI / 2, 0);
+    }
+  }
+
+  // Labels face the camera so a work never reads mirrored from behind.
+  // (OrbitControls may move the camera after animateWorks — call this last.)
+  function faceWorksToCamera() {
+    for (const group of workGroups) {
+      const p = group.position;
+      group.rotation.set(0, Math.atan2(camera.position.x - p.x, camera.position.z - p.z), 0);
     }
   }
 
@@ -501,7 +565,8 @@ export function createPortal({ works = [], onPick, onSound, onStatus } = {}) {
     const h = Math.max(1, stage.clientHeight || Math.round(w * 0.62));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    camera.updateProjectionMatrix();
+    applyAspect(camera.aspect);
+    coverBackground();
     if (composer) composer.setSize(w, h);
   }
 
@@ -528,6 +593,7 @@ export function createPortal({ works = [], onPick, onSound, onStatus } = {}) {
     animateMeteors();
     tickTweens(now);
     controls.update();
+    faceWorksToCamera();
 
     if (composer) composer.render();
     else renderer.render(scene, camera);
