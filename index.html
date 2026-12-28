@@ -33,6 +33,7 @@
       --pad-x: clamp(14px, 4vw, 28px);
     }
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     html, body { margin: 0; height: 100%; background: rgb(var(--void)); color: var(--fg); overflow: hidden; }
     body { font-family: var(--ff-body); -webkit-font-smoothing: antialiased; }
 
@@ -49,19 +50,32 @@
     #ui a, #ui button, #ui .panel { pointer-events: auto; }
 
     .bar {
-      position: absolute; left: 0; right: 0;
+      position: absolute; left: var(--pad-x); right: var(--pad-x);
       display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
-      padding: 0 var(--pad-x);
+      height: 42px; padding: 0 14px;
+      border-radius: var(--r-pill);
       font-size: var(--fs-nano); letter-spacing: .1em; text-transform: uppercase;
       color: var(--fg-3);
     }
-    .bar-top {
-      top: 0; padding-top: 14px; padding-bottom: 22px;
-      background: linear-gradient(to bottom, rgba(var(--void), .85), rgba(var(--void), 0));
+    .bar-top { top: calc(12px + env(safe-area-inset-top, 0px)); }
+    .bar-bottom { bottom: calc(12px + env(safe-area-inset-bottom, 0px)); height: auto; min-height: 42px; padding-top: 6px; padding-bottom: 6px; }
+
+    /* glass — the UI's one material: frosted ink floating over the live scene.
+       translucent fill + backdrop blur/saturate + 1px light edge + top sheen. */
+    .bar, .panel {
+      background-color: rgba(20, 20, 26, .30);
+      background-image: linear-gradient(180deg, rgba(255, 255, 255, .14), rgba(255, 255, 255, .02) 42%, rgba(255, 255, 255, 0) 62%);
+      -webkit-backdrop-filter: blur(26px) saturate(200%) brightness(1.22);
+      backdrop-filter: blur(26px) saturate(200%) brightness(1.22);
+      border: var(--bw-hair) solid rgba(255, 255, 255, .22);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .22),
+        inset 0 -1px 0 rgba(255, 255, 255, .05),
+        0 18px 48px rgba(0, 0, 0, .42);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, .55);
     }
-    .bar-bottom {
-      bottom: 0; padding-top: 22px; padding-bottom: max(12px, env(safe-area-inset-bottom));
-      background: linear-gradient(to top, rgba(var(--void), .85), rgba(var(--void), 0));
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      .bar, .panel { background: rgba(18, 18, 21, .94); }
     }
     .brand b { color: var(--fg); font-weight: 600; letter-spacing: .16em; }
     .brand .leaf { color: var(--fg-3); }
@@ -73,7 +87,7 @@
       font: inherit; letter-spacing: inherit; text-transform: inherit;
       color: var(--fg-2); cursor: pointer;
     }
-    .linkbtn:hover { color: var(--fg); }
+    .linkbtn:hover { color: var(--fg); background: rgba(255, 255, 255, .09); }
     .linkbtn:focus-visible { outline: 1px solid var(--fg); outline-offset: 2px; }
     .linkbtn[aria-expanded="true"], .linkbtn[aria-pressed="true"], .linkbtn[aria-current="true"] { color: var(--fg); }
     .count { font-family: var(--ff-mono); color: var(--fg-3); }
@@ -87,14 +101,11 @@
 
     .panel {
       position: absolute;
-      background: var(--bg);
-      border: var(--bw-hair) solid var(--rule-strong);
       border-radius: var(--r-2);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, .5);
     }
 
     .panel-list {
-      right: var(--pad-x); top: 52px;
+      right: var(--pad-x); top: 64px;
       width: min(320px, calc(100vw - 2 * var(--pad-x)));
       padding: 6px;
     }
@@ -105,15 +116,15 @@
       background: transparent; border: 0; border-radius: var(--r-1);
       color: var(--fg-2); font: inherit; cursor: pointer;
     }
-    #workList button:hover { background: var(--bg-2); color: var(--fg); }
-    #workList button[aria-current="true"] { background: var(--bg-2); color: var(--fg); }
+    #workList button:hover { background: rgba(255, 255, 255, .08); color: var(--fg); }
+    #workList button[aria-current="true"] { background: rgba(255, 255, 255, .12); color: var(--fg); }
     #workList .code { font-family: var(--ff-mono); font-size: var(--fs-nano); color: var(--fg-3); }
     #workList .t { font-size: var(--fs-sm); line-height: 1.2; }
     #workList .sub { display: block; margin-top: 2px; font-size: var(--fs-nano); color: var(--fg-3); }
     #workList .meta { font-family: var(--ff-mono); font-size: var(--fs-nano); color: var(--fg-3); }
 
     .panel-work {
-      left: var(--pad-x); right: var(--pad-x); bottom: 62px;
+      left: var(--pad-x); right: var(--pad-x); bottom: 66px;
       padding: 14px var(--space-3) 16px;
       display: grid; grid-template-columns: minmax(160px, 300px) minmax(0, 1fr) auto;
       gap: 4px var(--space-4); align-items: start;
@@ -129,13 +140,16 @@
 
     @media (max-width: 640px) {
       .brand .leaf { display: none; }
-      .bar-bottom { flex-wrap: wrap; row-gap: 0; }
+      .bar-bottom { flex-wrap: wrap; row-gap: 0; border-radius: 18px; padding: 8px 14px; }
       .status { width: 100%; white-space: normal; overflow: visible; }
-      .panel-work { left: 12px; right: 12px; bottom: 96px; grid-template-columns: 1fr auto; }
+      .panel-work { left: 12px; right: 12px; bottom: calc(104px + env(safe-area-inset-bottom, 0px)); grid-template-columns: 1fr auto; }
       .sheet-lead { grid-column: 1; }
       #sheetClose { grid-column: 2; grid-row: 1; }
       #sheetBody { grid-column: 1 / -1; }
-      .panel-list { left: 12px; right: 12px; width: auto; top: 46px; }
+      .panel-list { left: 12px; right: 12px; width: auto; top: calc(62px + env(safe-area-inset-top, 0px)); }
+    }
+    @media (pointer: coarse) {
+      .linkbtn { padding: 10px 10px; }
     }
   </style>
   <script type="importmap">

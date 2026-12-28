@@ -160,7 +160,7 @@ function buildList() {
 }
 
 // --- selection ------------------------------------------------------------
-const TOUCH = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
+const isTouch = () => typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
 
 function selectWork(index, { quiet = false } = {}) {
   const next = index === state.selected ? -1 : index;
@@ -169,7 +169,7 @@ function selectWork(index, { quiet = false } = {}) {
   if (next >= 0) state.listOpen = false;
 
   if (next >= 0) {
-    setStatus(TOUCH
+    setStatus(isTouch()
       ? `focused: ${WORKS[next].title.toLowerCase()} — tap it again to release`
       : `focused: ${WORKS[next].title.toLowerCase()} — click it again or press esc to release`);
   } else setStatus(baseStatus);
