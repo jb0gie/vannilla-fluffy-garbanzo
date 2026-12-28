@@ -2,56 +2,81 @@
 //
 // Stage first: the three.js portal fills the viewport (portal.js), and the
 // whole interface is three hairlines laid over it —
-//   top bar    brand · works index · github
+//   top bar    brand · works index · blog · github
 //   bottom bar status line · sound · reset
 //   work sheet the selected work's copy, slides in on pick
 // No AppShell, no page of panels: the words orbiting the shaman ARE the nav.
 
 import { createPortal } from './portal.js';
 
-// The six things that orbit the shaman. Copy is the original portal's copy.
+// The games that orbit the shaman — every published @b0gie game on spawn
+// (https://www.spawn.co/@b0gie, 8 games as of 2026-12-28), oldest first.
+// Picking a word frames it in the portal and opens its sheet; the sheet links
+// out to the game.
 const WORKS = [
   {
     code: '001',
-    title: 'TECHSHAMAN',
-    sub: 'a pioneer of a new era of human evolution',
-    meta: 'origin',
-    body: 'A pioneer of a new era of human evolution. Believes that the current state of humanity is unsustainable, fragmented, and disconnected. We are living in a world of scarcity, inequality, and violence.',
+    title: 'BERG BASH',
+    sub: 'grumpy penguins, one melting iceberg',
+    meta: 'arena brawler',
+    body: 'Grumpy penguins, one melting iceberg. Shove everyone into the sea and be the last bird standing.\n\nreleased 2026-10-11 · 61 plays · 100% loved',
+    href: 'https://www.spawn.co/@b0gie/berg-bash',
   },
   {
     code: '002',
-    title: 'YE XZU',
-    sub: 'a vision of a different world',
-    meta: 'vision',
-    body: 'A vision of a different world, a world of abundance, harmony, and connection. A world where every human being is free, empowered, and valued.',
+    title: 'SPAWNARTONLINE',
+    sub: 'every floor remembers who fell',
+    meta: 'rpg',
+    body: 'Every floor remembers who fell. Climb a drifting spire, sword in hand; hold to charge an Ember Art that grows with you.\n\nreleased 2026-10-24 · 71 plays · 91% loved',
+    href: 'https://www.spawn.co/@b0gie/spawnartonline',
   },
   {
     code: '003',
-    title: '247420',
-    sub: 'a decentralized platform for anything',
-    meta: 'platform',
-    body: 'A decentralized platform that allows anyone to create, share, and watch content of any kind, without censorship, surveillance, or interference. Using p2p technology, blockchain encryption, and smart contracts.',
+    title: 'PSYBERSPACE PRIME',
+    sub: 'the shared PSYBER network hub',
+    meta: 'social',
+    body: 'The shared PSYBER network hub: one neon plaza, every den and game gated in by data highway.\n\nreleased 2026-10-25 · 19 plays',
+    href: 'https://www.spawn.co/@b0gie/psyberspace-prime',
   },
   {
     code: '004',
-    title: 'SCHWEPE',
-    sub: 'a skinless frog',
-    meta: 'frog',
-    body: 'A skinless frog. The essence of schwepe speaks to the mind that drives ultimate realisation that jokes are funny. It creates a sense of peace that can be enjoyed during any activity.',
+    title: 'SPICEX',
+    sub: 'rescue a chrome frog from the facility',
+    meta: 'platformer',
+    body: "You're Subject 47, breaking into the SPICEX facility to rescue a chrome frog. Wall-run, vault, and glide through ten brutal levels—each teaching you a new power from Gloober, your mysterious ally.\n\nreleased 2026-11-12 · 57 plays · 93% loved",
+    href: 'https://www.spawn.co/@b0gie/spicex',
   },
   {
     code: '005',
-    title: 'BLADES OF GRASS',
-    sub: 'reconnect humanity with nature through technology',
-    meta: 'nature',
-    body: 'An innovative project that aims to reconnect humanity with nature through technology.',
+    title: 'BEATRUN',
+    sub: 'locked to the music on a neon data highway',
+    meta: 'rhythm',
+    body: "You're locked to the music on a neon data highway, reading gates and hitting them on the beat to dash forward.\n\nreleased 2026-11-14 · 31 plays",
+    href: 'https://www.spawn.co/@b0gie/beatrun',
   },
   {
     code: '006',
-    title: 'ACCOLADES',
-    sub: 'the receipts',
-    meta: 'receipts',
-    body: 'The McAfee Job: A groundbreaking cybersecurity initiative.\nMonaJob: Revolutionizing the gig economy.\nMoralisJob: Pushing the boundaries of blockchain technology.\nMetaGame: Pioneering the future of decentralized gaming.',
+    title: 'PEPESCAPE',
+    sub: 'help Percy the penguin collect all 900 Pep cards',
+    meta: 'platformer',
+    body: 'Help Percy the penguin collect all 900 Pep cards! Rocket through the jungle with Gloober, wingsuit down a glacier and lure the Bramble Bull into a pillar.\n\nreleased 2026-12-01 · 35 plays',
+    href: 'https://www.spawn.co/@b0gie/pepescape',
+  },
+  {
+    code: '007',
+    title: 'MOBIUS DRIFT',
+    sub: 'drift upside down through neon traffic',
+    meta: 'racer',
+    body: 'Drift upside down through neon traffic. Hold the last bend to tear open a wormhole, unlock the bike and chase your friends through Infinite.\n\nreleased 2026-12-24 · 35 plays',
+    href: 'https://www.spawn.co/@b0gie/mobius-drift',
+  },
+  {
+    code: '008',
+    title: 'THE RING',
+    sub: 'train in a loft above East Broadway',
+    meta: 'fighting',
+    body: 'Train in a loft above East Broadway. Learn combos on the bag, spar with friends, then take on Coach Sal’s ten fighters without getting knocked down.\n\nreleased 2026-12-27 · 18 plays',
+    href: 'https://www.spawn.co/@b0gie/the-ring',
   },
 ];
 
@@ -68,6 +93,8 @@ const sheet = $('sheet');
 const sheetEyebrow = $('sheetEyebrow');
 const sheetTitle = $('sheetTitle');
 const sheetBody = $('sheetBody');
+const sheetLink = $('sheetLink');
+const worksCount = document.querySelector('#worksToggle .count');
 const soundBtn = $('soundBtn');
 
 let baseStatus = 'summoning the portal…';
@@ -130,6 +157,7 @@ function toggleSound() {
 // --- works index ----------------------------------------------------------
 function buildList() {
   workList.innerHTML = '';
+  if (worksCount) worksCount.textContent = String(WORKS.length);
   WORKS.forEach((work, i) => {
     const li = document.createElement('li');
     const btn = document.createElement('button');
@@ -186,6 +214,13 @@ function syncSheet() {
   sheetEyebrow.textContent = `${sel.code} · ${sel.meta}`;
   sheetTitle.textContent = sel.title;
   sheetBody.textContent = sel.body;
+  if (sel.href) {
+    sheetLink.href = sel.href;
+    sheetLink.textContent = 'play on spawn ↗';
+    sheetLink.hidden = false;
+  } else {
+    sheetLink.hidden = true;
+  }
 }
 
 function syncList() {

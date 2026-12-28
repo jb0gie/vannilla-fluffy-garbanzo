@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>techshaman — an entrypoint probably emerging</title>
-  <meta name="description" content="the official website for the techshaman. an entrypoint probably emerging.">
+  <meta name="description" content="the official website for the techshaman — eight published spawn games, a blog, and a portal.">
   <meta name="theme-color" content="#04050a">
   <meta property="og:title" content="techshaman" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://techshaman.42024769.xyz" />
   <meta property="og:image" content="https://cdn.discordapp.com/emojis/893594073250807828.webp" />
-  <meta property="og:description" content="the official website for the techshaman. an entrypoint probably emerging." />
+  <meta property="og:description" content="the official website for the techshaman — eight published spawn games, a blog, and a portal." />
   <meta name="twitter:card" content="summary_large_image">
   <meta name="devfun-verification">
   <link rel="icon" href="./favicon.ico" />
@@ -85,7 +85,7 @@
       appearance: none; background: transparent; border: 0; margin: 0;
       padding: 6px 8px; border-radius: var(--r-pill);
       font: inherit; letter-spacing: inherit; text-transform: inherit;
-      color: var(--fg-2); cursor: pointer;
+      color: var(--fg-2); cursor: pointer; white-space: nowrap;
     }
     .linkbtn:hover { color: var(--fg); background: rgba(255, 255, 255, .09); }
     .linkbtn:focus-visible { outline: 1px solid var(--fg); outline-offset: 2px; }
@@ -122,6 +122,13 @@
     #workList .t { font-size: var(--fs-sm); line-height: 1.2; }
     #workList .sub { display: block; margin-top: 2px; font-size: var(--fs-nano); color: var(--fg-3); }
     #workList .meta { font-family: var(--ff-mono); font-size: var(--fs-nano); color: var(--fg-3); }
+    .panel-foot {
+      display: block; margin-top: 2px; padding: 9px 10px 7px;
+      border-top: var(--bw-hair) solid rgba(255, 255, 255, .12);
+      font-family: var(--ff-mono); font-size: var(--fs-nano); letter-spacing: .08em;
+      text-transform: uppercase; color: var(--fg-3); text-decoration: none;
+    }
+    .panel-foot:hover { color: var(--fg); }
 
     .panel-work {
       left: var(--pad-x); right: var(--pad-x); bottom: 66px;
@@ -135,11 +142,21 @@
       letter-spacing: .14em; text-transform: uppercase; color: var(--fg-3);
     }
     #sheetTitle { margin: 0; font-size: 24px; line-height: 1.05; font-weight: 650; letter-spacing: -0.01em; }
+    .sheet-link {
+      align-self: flex-start; margin-top: 2px;
+      font-family: var(--ff-mono); font-size: var(--fs-nano); letter-spacing: .08em;
+      text-transform: uppercase; color: var(--fg-2); text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .sheet-link:hover { color: var(--fg); }
     #sheetBody { margin: 0; padding-top: 6px; color: var(--fg-2); font-size: var(--fs-sm); line-height: 1.55; white-space: pre-line; max-width: 64ch; }
     #sheetClose { justify-self: end; }
 
     @media (max-width: 640px) {
       .brand .leaf { display: none; }
+      .bar-top { gap: 8px; }
+      .nav { gap: 0; }
+      .nav .linkbtn { padding-left: 6px; padding-right: 6px; }
       .bar-bottom { flex-wrap: wrap; row-gap: 0; border-radius: 18px; padding: 8px 14px; }
       .status { width: 100%; white-space: normal; overflow: visible; }
       .panel-work { left: 12px; right: 12px; bottom: calc(104px + env(safe-area-inset-bottom, 0px)); grid-template-columns: 1fr auto; }
@@ -168,19 +185,22 @@
     <header class="bar bar-top">
       <div class="brand"><b>techshaman</b><span class="leaf"> / an entrypoint</span></div>
       <nav class="nav" aria-label="site">
-        <button id="worksToggle" class="linkbtn" type="button" aria-expanded="false" aria-controls="worksPanel">works <span class="count">6</span></button>
+        <button id="worksToggle" class="linkbtn" type="button" aria-expanded="false" aria-controls="worksPanel">works <span class="count">8</span></button>
+        <a class="linkbtn" href="https://blog.255242621.xyz" target="_blank" rel="noopener">blog ↗</a>
         <a class="linkbtn" href="https://github.com/jb0gie/vannilla-fluffy-garbanzo" target="_blank" rel="noopener">github ↗</a>
       </nav>
     </header>
 
     <nav id="worksPanel" class="panel panel-list" hidden aria-label="works">
       <ol id="workList"></ol>
+      <a class="panel-foot" href="https://www.spawn.co/@b0gie" target="_blank" rel="noopener">@b0gie on spawn ↗</a>
     </nav>
 
     <section id="sheet" class="panel panel-work" hidden aria-live="polite">
       <div class="sheet-lead">
         <span id="sheetEyebrow" class="eyebrow"></span>
         <h2 id="sheetTitle"></h2>
+        <a id="sheetLink" class="sheet-link" target="_blank" rel="noopener" hidden></a>
       </div>
       <p id="sheetBody"></p>
       <button id="sheetClose" class="linkbtn" type="button" aria-label="close the work">close ✕</button>

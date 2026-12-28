@@ -32,6 +32,8 @@ const ORBITS = [
   { radius: 50, speed: 0.0005, y: -3, size: 1.5 },
   { radius: 55, speed: 0.0006, y: -9, size: 1.5 },
   { radius: 60, speed: 0.0007, y: -15, size: 1.5 },
+  { radius: 42, speed: 0.00035, y: 21, size: 1.4 },
+  { radius: 58, speed: 0.00065, y: -21, size: 1.4 },
 ];
 
 const HOME = { x: 0, y: 0, z: 50, tx: 0, ty: 0, tz: 0 };
